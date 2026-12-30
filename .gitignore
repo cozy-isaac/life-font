@@ -1,0 +1,7 @@
+__pycache__/
+.venv/
+*.pkl
+/font/*.ttf
+/font/*.woff2
+/shots/
+.DS_Store
