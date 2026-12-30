@@ -26,5 +26,14 @@ make test PY=$PWD/.venv/bin/python    # 5,000 random texts against a separate Py
 make serve                              # the page, on port 8000
 ```
 
+<!--more-->
+## More fonts like this
+- [ConnectFour.ttf](https://cozy-isaac.github.io/connect-four-font/): plays Connect Four
+- [Garden.ttf](https://cozy-isaac.github.io/garden-font/): turns writing into a garden
+- [Othello.ttf](https://cozy-isaac.github.io/othello-font/): plays Othello
+- [Minesweeper.ttf](https://cozy-isaac.github.io/minesweeper-font/): turns words into minefields
+- [Chess.ttf](https://cozy-isaac.github.io/chess-font/): plays chess, as well as you like
+<!--/more-->
+
 ## License and credits
 The code is under the [MIT License](LICENSE). The fonts it builds on keep their own licenses. The letters come from DejaVu Sans Mono; see `third_party/dejavu/LICENSE.txt`. The page's text is set in Rubik, under the SIL Open Font License; see `docs/Rubik-OFL.txt`. John Conway invented the Game of Life.
