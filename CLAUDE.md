@@ -8,6 +8,7 @@ A font that turns a word into a Game of Life pattern through OpenType GSUB rules
 - `docs/`: static site. `Life.woff2` there is a build output that is kept on purpose. `preview.png` (1200×630) is the link preview and README picture: `life.` drawn with the font. Its address in the page's `og:image` tag must be a full URL.
 
 ## Rules for changes
+- "How this works" on the page gives exact figures (steps, rules, symbols, file size). Check them again after changing the rules.
 - Keep the demo page free of JavaScript.
 - After changing `life.py`, change `check.py` to match and run `make test`. There is no acceptable mismatch rate.
 - Changing `letters.py` or the size of the board changes how words end. Then the words and numbers on the page need checking again with `fate()`.
