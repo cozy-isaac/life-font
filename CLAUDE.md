@@ -32,5 +32,7 @@ A font that turns a word into a Game of Life pattern through OpenType GSUB rules
 - HarfBuzz takes away the width of working glyphs (they are marks), so the glyph that moves on to the next column is an ordinary one.
 - Filters can only skip working glyphs. A finished digit is an ordinary one, so the counter is filled in from the hundreds down.
 - Firefox skips the rules for a text of one single space, unless that space is wide. That is why the plain space glyph is 4 em wide.
+- Every piece of the board is drawn small, near the origin, and GPOS (the `dist` feature) moves it into place. For each colored glyph, Firefox sets aside room for the font's largest drawing, so a board-sized one costs gigabytes at a phone's sharpness. The empty board is 27 pieces of frame with 27 pieces of tiles on top. `build.py` stops if a drawing gets too large.
+- When testing memory, cap it (`systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 ...`), or a bad font can fill the whole computer.
 - The last lookup touches every neighboring pair, which stops Chrome reusing old shaping while you type. Keep it last.
 - A font over any limit fails silently, as plain letters.

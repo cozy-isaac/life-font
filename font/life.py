@@ -38,10 +38,18 @@ S = {s: alloc(s) for s in STATES}
 IDLE = alloc("IDLE")
 LAST = len(G)
 R = fam("R", BITS, BITS, range(PACKS))                                # what is drawn: three squares in their place
-COLUMN, BOARD, INDENT, PROMPT, MORE = (alloc(x) for x in "COLUMN BOARD INDENT PROMPT MORE".split())
+COLUMN, INDENT, MORE = (alloc(x) for x in "COLUMN INDENT MORE".split())
 LABEL = fam("LABEL", ABC)
 STAT = {s: alloc("STAT", s) for s in STATES + ("TIDLE",)}
 NUM = fam("NUM", (1, 10, 100), range(10))
+# Everything is drawn in small pieces that GPOS moves into place, because Firefox sets aside room for the font's largest drawing for every colored piece
+PANEL = fam("PANEL", ("frame", "tiles"), range(9), range(3))          # the empty board, 5 squares by 7 each; the frame goes under the tiles
+SAYS = {"TIDLE": "any word works", "TSTART": "now add periods", "TRUN": "keep going", "TSETTLED": "settled", "TGONE": "all gone", "TOUT": "out of steps"}
+ASKS = "type a word"
+SAY = {(i, c): alloc("SAY", i, c) for i, c in sorted({x for s in SAYS.values() for x in enumerate(s) if x[1] != " "})}     # letter c, i letters from the left
+PROMPT = {(i, c): alloc("PROMPT", i, c) for i, c in enumerate(ASKS) if c != " "}
+STEP = {(i, c): alloc("STEP", i, c) for i, c in enumerate("step")}    # the word before the count
+say = lambda s: [SAY[x] for x in enumerate(SAYS[s]) if x[1] != " "]
 
 lt = V(L)
 def column(bits): return [X[SUMS[0], tuple(bits[i:i + K]), (0, 0, 0), 0] for i in range(0, H, K)]
@@ -125,7 +133,8 @@ def finish():
     rev([Rule({g: R[o, p, PACKS - 1] for (o, p), g in Z.items()}, ahead=[{ZEDGE} | V(ZNAME)])] + [Rule({g: R[o, p, r] for (o, p), g in Z.items()}, ahead=[{g for (o, p, q), g in R.items() if q == r + 1}]) for r in range(PACKS - 2, -1, -1)])
     single({S[s]: STAT[s] for s in STATES} | {N1: NUM[1, 0], N10: NUM[10, 0], N100: NUM[100, 0], ELL: MORE})
     drop = {P, END, ENDS, PAD, USED, LATE, GONE, ZWALL, ZTAIL, ZSETTLED} | V(U) | V(T) | V(HU)
-    multiple({g: [] for g in drop} | {ZWALL0: [BOARD, INDENT], ZEDGE: [COLUMN]} | {ZNAME[c,]: [COLUMN, LABEL[c,]] for c in ABC} | {IDLE: [BOARD, INDENT] + [COLUMN] * W + [PROMPT, STAT["TIDLE"]]})
+    multiple({g: [] for g in drop} | {ZWALL0: [*PANEL.values(), INDENT], ZEDGE: [COLUMN]} | {ZNAME[c,]: [COLUMN, LABEL[c,]] for c in ABC} | {IDLE: [*PANEL.values(), INDENT] + [COLUMN] * W + [*PROMPT.values(), *say("TIDLE")]} |
+             {STAT[s]: say(s) for s in STATES} | {NUM[100, d]: [*STEP.values(), NUM[100, d]] for d in range(10)})
 
 def program():
     read()

@@ -6,12 +6,12 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.recordingPen import DecomposingRecordingPen
 from fontTools.colorLib.builder import buildCOLR, buildCPAL
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 from otlib import *
 from life import *
 import otlib
 DEJAVU = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "third_party", "dejavu", "")
 OUT = sys.argv[1]
-MSG = {"TIDLE": "any word works", "TSTART": "now add periods", "TRUN": "keep going", "TSETTLED": "settled", "TGONE": "all gone", "TOUT": "out of steps"}
 program()
 
 # ------------------------------------------------------------ outlines
@@ -46,32 +46,46 @@ adv[CHR[" "]] = 4 * UPM
 PAL = ["#241A33", "#33264A", "#FFD23F", "#FF6F59", "#6B4F8A"]
 FRAME, TILE, NEW, OLD, GHOST = range(5); INK = 0xFFFF
 def box(p, x0, y0, x1, y1): p.moveTo((x0, y0)); p.lineTo((x0, y1)); p.lineTo((x1, y1)); p.lineTo((x1, y0)); p.closePath()
-def show(g, h, color, f): helpers[h] = gl[name(g)] = draw(f); layers[name(g)] = [(h, color)]
-for row in range(H):
-    helpers["sq%d" % row] = draw(lambda p: rrect(p, 10, Y(row) + 10, 240, Y(row) + 240, 45))
-    helpers["gh%d" % row] = draw(lambda p: rrect(p, 70, Y(row) + 70, 180, Y(row) + 180, 40))
-for (o, p_, r), g in R.items():
-    now = [(K * r + i, o[i], p_[i]) for i in range(K) if o[i] or p_[i]]
+PLACE = {}                                                            # where GPOS puts each piece
+def show(g, h, color, f, x=0, y=0):
+    if h not in helpers: helpers[h] = draw(f)
+    gl[name(g)] = helpers[h]; layers[name(g)] = [(h, color)]; PLACE[name(g)] = (round(x), round(y))
+# three squares, one above another
+for i in range(K):
+    y = (K - 1 - i) * CELL
+    helpers["sq%d" % i] = draw(lambda p: rrect(p, 10, y + 10, 240, y + 240, 45)); helpers["gh%d" % i] = draw(lambda p: rrect(p, 70, y + 70, 180, y + 180, 40))
+for (o, p_, row), g in R.items():
+    now = [(i, o[i], p_[i]) for i in range(K) if o[i] or p_[i]]
     if not now: continue
-    layers[name(g)] = [("sq%d" % row if a else "gh%d" % row, (OLD if b_ else NEW) if a else GHOST) for row, a, b_ in now]
-    gl[name(g)] = draw(lambda p: [rrect(p, 10, Y(row) + 10, 240, Y(row) + 240, 45) for row, a, b_ in now])
-helpers["frame"] = draw(lambda p: rrect(p, LEFT - PAD_, BOTTOM, RIGHT + PAD_, TOP, 120))
-helpers["tiles"] = draw(lambda p: [box(p, LEFT + c * CELL + 10, Y(r) + 10, LEFT + c * CELL + 240, Y(r) + 240) for c in range(W) for r in range(H)])
-layers[name(BOARD)] = [("frame", FRAME), ("tiles", TILE)]; gl[name(BOARD)] = helpers["frame"]     # Firefox measures this outline, so it has to be the full size of the board
+    layers[name(g)] = [("sq%d" % i if a else "gh%d" % i, (OLD if b_ else NEW) if a else GHOST) for i, a, b_ in now]
+    gl[name(g)] = draw(lambda p: [rrect(p, 10, (K - 1 - i) * CELL + 10, 240, (K - 1 - i) * CELL + 240, 45) for i, a, b_ in now]); PLACE[name(g)] = (0, Y(K * row + K - 1))
+# the empty board. The pieces of the frame overlap, so that no gap shows between them; the tiles go on top
+CW, RW = W // 9, H // 3
+def frame(p, c, r):
+    x0, y0, x1, y1 = -(PAD_ if c == 0 else 20), -(PAD_ if r == 2 else 20), CW * CELL + (PAD_ if c == 8 else 20), RW * CELL + (PAD_ if r == 0 else 20)
+    q = lambda a, b: 120 if (c, r) == (a, b) else 0
+    pts = [((x0, y0), q(0, 2), (1, 0), (0, 1)), ((x0, y1), q(0, 0), (0, -1), (1, 0)), ((x1, y1), q(8, 0), (-1, 0), (0, -1)), ((x1, y0), q(8, 2), (0, 1), (-1, 0))]
+    for n, ((x, y), k, a, b) in enumerate(pts):
+        (p.lineTo if n else p.moveTo)((x + a[0] * k, y + a[1] * k))
+        if k: p.qCurveTo((x, y), (x + b[0] * k, y + b[1] * k))
+    p.closePath()
+for (kind, c, r), g in PANEL.items():
+    x, y = LEFT + c * CW * CELL, Y((r + 1) * RW - 1)
+    if kind == "frame": show(g, "frame%d%d" % (min(c, 1) + (c == 8), r), FRAME, lambda p: frame(p, c, r), x, y)
+    else: show(g, "tiles", TILE, lambda p: [box(p, a * CELL + 10, b * CELL + 10, a * CELL + 240, b * CELL + 240) for a in range(CW) for b in range(RW)], x, y)
 adv[COLUMN], adv[INDENT] = CELL, LEFT
-# the rest is drawn from the right side of the last column, so it reaches back to the left. All of it is color layers:
+# the rest is placed from the right side of the last column, so it reaches back to the left. All of it is color layers:
 # browsers shift plain glyphs slightly to fit the pixels
-for c, g in LABEL.items():
-    if c != " ": show(g, "label%d" % g, INK, lambda p: text(p, mono, c, -(5 * CELL + CWD) // 2, 0, 1))
-BACK = LEFT - PAD_ - RIGHT                                            # the left side of the board, seen from there
-show(PROMPT, "prompt", OLD, lambda p: text(p, mono, "type a word", BACK, 0, 1))
-show(MORE, "more", INK, lambda p: text(p, mono, "\u2026", PAD_ - CWD + 60, 0, 1))
-for st, g in STAT.items():
-    show(g, "say" + st, INK, lambda p: text(p, mono, MSG[st], BACK, STATUS, .7))
 SMALL = CWD * .7
-for (place, d), g in NUM.items():
-    at = PAD_ - SMALL * {1: 1, 10: 2, 100: 3}[place]
-    show(g, "num%d_%d" % (place, d), INK, lambda p: (text(p, mono, "step", at - 5 * SMALL, STATUS, .7) if place == 100 else None, text(p, mono, str(d), at, STATUS, .7)))
+def letter(g, c, color, size, x, y): show(g, "t%d_%d" % (ord(c), size * 10), color, lambda p: text(p, mono, c, 0, 0, size), x, y)
+for (c,), g in LABEL.items():
+    if c != " ": letter(g, c, INK, 1, -(5 * CELL + CWD) // 2, 0)
+BACK = LEFT - PAD_ - RIGHT                                            # the left side of the board, seen from there
+letter(MORE, "\u2026", INK, 1, PAD_ - CWD + 60, 0)
+for (i, c), g in PROMPT.items(): letter(g, c, OLD, 1, BACK + i * CWD, 0)
+for (i, c), g in SAY.items(): letter(g, c, INK, .7, BACK + i * SMALL, STATUS)
+for (i, c), g in STEP.items(): letter(g, c, INK, .7, PAD_ - (8 - i) * SMALL, STATUS)
+for (place, d), g in NUM.items(): letter(g, str(d), INK, .7, PAD_ - SMALL * {1: 1, 10: 2, 100: 3}[place], STATUS)
 
 order = [name(i) for i in range(len(G))] + sorted(helpers)
 empty = TTGlyphPen(None).glyph(); full = {n: empty for n in order}; full.update(gl); full.update(helpers)
@@ -84,9 +98,10 @@ fb.setupOS2(sTypoAscender=ASC, sTypoDescender=DESC, sTypoLineGap=0, usWinAscent=
 f = fb.font
 f["COLR"] = buildCOLR(layers, version=0, glyphMap=f.getReverseGlyphMap())
 f["CPAL"] = buildCPAL([[tuple(int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)) + (1,) for c in PAL]])
+addOpenTypeFeaturesFromString(f, "languagesystem DFLT dflt; languagesystem latn dflt; feature dist {" + "".join("pos %s <%d %d 0 0>;" % (n, x, y) for n, (x, y) in PLACE.items()) + "} dist;", tables=["GPOS"])
 write_tables(f, range(FIRST, LAST), pad=int(os.environ.get("PADDING", 1500000)))
 print("glyphs", len(order)); assert len(order) < 65536
-f.save(OUT + ".ttf"); f.flavor = "woff2"; f.save(OUT + ".woff2")
+f.save(OUT + ".ttf"); h = f["head"]; print("largest drawing", h.xMax - h.xMin, "by", h.yMax - h.yMin); assert max(h.xMax - h.xMin, h.yMax - h.yMin) < 2400, "keep every drawing small, or Firefox runs out of memory on phones"; f.flavor = "woff2"; f.save(OUT + ".woff2")
 print({e: os.path.getsize(OUT + e) for e in (".ttf", ".woff2")})
 pickle.dump({v: k for k, v in G.items()}, open(OUT + ".pkl", "wb"))
 # browsers refuse a WOFF2 that unpacks to more than 100 times its size
