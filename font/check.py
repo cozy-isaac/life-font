@@ -31,7 +31,7 @@ def model(text):
     x0 = (W - 6 * len(word) + 1) // 2; labels = tuple((x0 + 6 * i + 5, c) for i, c in enumerate(word))
     say = ("TSETTLED" if now else "TGONE") if settled is not None else "TOUT" if periods > STEPS else "TRUN" if periods else "TSTART"
     return look, labels, more, say, k if settled is None else settled
-SAYS = {"any word works": "TIDLE", "now add periods": "TSTART", "keep going": "TRUN", "settled": "TSETTLED", "all gone": "TGONE", "out of steps": "TOUT"}
+SAYS = {"": "TIDLE", "now add periods": "TSTART", "keep going": "TRUN", "settled": "TSETTLED", "all gone": "TGONE", "out of steps": "TOUT"}
 def shape(text):
     b = hb.Buffer(); b.add_str(text); b.guess_segment_properties(); s = time.perf_counter(); hb.shape(FACE, b); ms = 1000 * (time.perf_counter() - s)
     look, labels, more, say, num, junk, seen, row, panels, asked, step = set(), [], False, [" "] * 16, {}, [], 0, 0, [], "", ""; x = 0
@@ -51,7 +51,7 @@ def shape(text):
         elif k[0] == "NUM": num[k[1]] = k[2]
         elif k[0] != "INDENT": junk.append(k)
     say = SAYS.get("".join(say).rstrip())
-    if panels != [(a, b, c) for a in ("frame", "tiles") for b in range(9) for c in range(3)] or asked != ("typeaword" if say == "TIDLE" else "") or step != ("" if say == "TIDLE" else "step"): junk.append("board or words")
+    if panels != [(a, b, c) for a in ("frame", "tiles") for b in range(9) for c in range(3)] or asked != ("typeanyword" if say == "TIDLE" else "") or step != ("" if say == "TIDLE" else "step"): junk.append("board or words")
     if x != W or seen != (0 if say == "TIDLE" else W * H // 3): junk.append(("columns", x, "glyphs in place", seen))
     return (frozenset(look), tuple(labels), more, say, num[100] * 100 + num[10] * 10 + num[1] if num else None), junk, ms
 def job(seed):
