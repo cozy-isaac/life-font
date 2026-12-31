@@ -33,6 +33,7 @@ make serve                              # the page, on port 8000
 - [Othello.ttf](https://cozy-isaac.github.io/othello-font/): plays Othello
 - [Minesweeper.ttf](https://cozy-isaac.github.io/minesweeper-font/): turns words into minefields
 - [Chess.ttf](https://cozy-isaac.github.io/chess-font/): plays chess, as well as you like
+- [Broadside.ttf](https://cozy-isaac.github.io/broadside-font/): sinks battleships
 <!--/more-->
 
 ## License and credits
